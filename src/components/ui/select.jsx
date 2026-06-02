@@ -12,6 +12,12 @@ const SelectGroup = SelectPrimitive.Group
 
 const SelectValue = SelectPrimitive.Value
 
+/**
+ * @type {React.ForwardRefRenderFunction<
+ *   React.ElementRef<typeof SelectPrimitive.Trigger>,
+ *   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>
+ * >}
+ */
 const SelectTrigger = React.forwardRef(({ className, children, ...props }, ref) => (
   <SelectPrimitive.Trigger
     ref={ref}
@@ -28,6 +34,12 @@ const SelectTrigger = React.forwardRef(({ className, children, ...props }, ref) 
 ))
 SelectTrigger.displayName = SelectPrimitive.Trigger.displayName
 
+/**
+ * @type {React.ForwardRefRenderFunction<
+ *   React.ElementRef<typeof SelectPrimitive.ScrollUpButton>,
+ *   React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollUpButton>
+ * >}
+ */
 const SelectScrollUpButton = React.forwardRef(({ className, ...props }, ref) => (
   <SelectPrimitive.ScrollUpButton
     ref={ref}
@@ -38,6 +50,12 @@ const SelectScrollUpButton = React.forwardRef(({ className, ...props }, ref) => 
 ))
 SelectScrollUpButton.displayName = SelectPrimitive.ScrollUpButton.displayName
 
+/**
+ * @type {React.ForwardRefRenderFunction<
+ *   React.ElementRef<typeof SelectPrimitive.ScrollDownButton>,
+ *   React.ComponentPropsWithoutRef<typeof SelectPrimitive.ScrollDownButton>
+ * >}
+ */
 const SelectScrollDownButton = React.forwardRef(({ className, ...props }, ref) => (
   <SelectPrimitive.ScrollDownButton
     ref={ref}
@@ -48,8 +66,14 @@ const SelectScrollDownButton = React.forwardRef(({ className, ...props }, ref) =
 ))
 SelectScrollDownButton.displayName =
   SelectPrimitive.ScrollDownButton.displayName
-
-const SelectContent = React.forwardRef(({ className, children, position = "popper", ...props }, ref) => (
+/**
+ * @type {React.ForwardRefRenderFunction<
+ *   React.ElementRef<typeof SelectPrimitive.Content>,
+ *   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content> & {
+ *     position?: "popper" | "item" | "popper";
+ *   }
+ * >}
+ */const SelectContent = React.forwardRef(({ className, children, position = "popper", ...props }, ref) => (
   <SelectPrimitive.Portal>
     <SelectPrimitive.Content
       ref={ref}
@@ -73,6 +97,12 @@ const SelectContent = React.forwardRef(({ className, children, position = "poppe
 ))
 SelectContent.displayName = SelectPrimitive.Content.displayName
 
+/**
+ * @type {React.ForwardRefRenderFunction<
+ *   React.ElementRef<typeof SelectPrimitive.Label>,
+ *   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Label>
+ * >}
+ */
 const SelectLabel = React.forwardRef(({ className, ...props }, ref) => (
   <SelectPrimitive.Label
     ref={ref}
@@ -81,6 +111,12 @@ const SelectLabel = React.forwardRef(({ className, ...props }, ref) => (
 ))
 SelectLabel.displayName = SelectPrimitive.Label.displayName
 
+/**
+ * @type {React.ForwardRefRenderFunction<
+ *   React.ElementRef<typeof SelectPrimitive.Item>,
+ *   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
+ * >}
+ */
 const SelectItem = React.forwardRef(({ className, children, ...props }, ref) => (
   <SelectPrimitive.Item
     ref={ref}
@@ -99,6 +135,12 @@ const SelectItem = React.forwardRef(({ className, children, ...props }, ref) => 
 ))
 SelectItem.displayName = SelectPrimitive.Item.displayName
 
+/**
+ * @type {React.ForwardRefRenderFunction<
+ *   React.ElementRef<typeof SelectPrimitive.Separator>,
+ *   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Separator>
+ * >}
+ */
 const SelectSeparator = React.forwardRef(({ className, ...props }, ref) => (
   <SelectPrimitive.Separator
     ref={ref}

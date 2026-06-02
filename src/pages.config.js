@@ -47,6 +47,7 @@
  *
  * The mainPage value must match a key in the PAGES object exactly.
  */
+import LandingPage from './pages/LandingPage';
 import Dashboard from './pages/Dashboard';
 import Applications from './pages/Applications';
 import ApplicationDetail from './pages/ApplicationDetail';
@@ -56,6 +57,7 @@ import __Layout from './Layout.jsx';
 
 
 export const PAGES = {
+    "LandingPage": LandingPage,
     "Dashboard": Dashboard,
     "Applications": Applications,
     "ApplicationDetail": ApplicationDetail,
@@ -64,7 +66,7 @@ export const PAGES = {
 }
 
 export const pagesConfig = {
-    mainPage: "Dashboard",
+    mainPage: "LandingPage",
     Pages: PAGES,
     Layout: __Layout,
 };

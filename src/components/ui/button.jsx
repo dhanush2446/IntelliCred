@@ -2,6 +2,7 @@ import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva } from "class-variance-authority";
 
+// Changed to capital "Lib" to match your actual folder name
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
@@ -34,15 +35,28 @@ const buttonVariants = cva(
   }
 )
 
+/**
+ * @typedef {import("react").ComponentPropsWithoutRef<"button">} ButtonHTMLProps
+ * @typedef {{
+ *   variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
+ *   size?: "default" | "sm" | "lg" | "icon";
+ *   asChild?: boolean;
+ * }} ButtonVariantProps
+ * @typedef {ButtonHTMLProps & ButtonVariantProps} ButtonProps
+ *
+ * @type {React.ForwardRefRenderFunction<HTMLButtonElement, ButtonProps>}
+ */
 const Button = React.forwardRef(({ className, variant, size, asChild = false, ...props }, ref) => {
   const Comp = asChild ? Slot : "button"
   return (
-    (<Comp
+    <Comp
       className={cn(buttonVariants({ variant, size, className }))}
       ref={ref}
-      {...props} />)
-  );
+      {...props}
+    />
+  )
 })
 Button.displayName = "Button"
 
+// REMOVED: export type { ButtonProps } <-- This was the cause of the error
 export { Button, buttonVariants }

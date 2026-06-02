@@ -1,12 +1,16 @@
 import React, { useState } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { base44 } from "@/api/base44Client";
-import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Globe, Loader2, ExternalLink, AlertTriangle, TrendingUp, Scale, Building2 } from "lucide-react";
+import { useToast } from "@/components/ui/use-toast";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
+import {
+  Search, Loader2, Globe, AlertTriangle, TrendingUp, Scale,
+  Building2, ExternalLink, Sparkles, RefreshCw,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { format } from "date-fns";
 
 const sentimentConfig = {
   Positive: "bg-emerald-100 text-emerald-700",
@@ -33,127 +37,216 @@ const typeIcons = {
   "Market Intelligence": Globe,
 };
 
-export default function ResearchPanel({ application }) {
-  const [isResearching, setIsResearching] = useState(false);
+export default function ResearchPanel({ application, applicationId }) {
+  const appId = applicationId || application?.id;
+  const { toast } = useToast();
   const queryClient = useQueryClient();
+  const [searchTerm, setSearchTerm] = useState("");
 
-  const { data: findings = [] } = useQuery({
-    queryKey: ["research", application.id],
-    queryFn: () => base44.entities.ResearchFinding.filter({ application_id: application.id }),
+  const { data: findings = [], isLoading } = useQuery({
+    queryKey: ["research-findings", appId],
+    queryFn: () => base44.entities.ResearchFinding.filter({ application_id: appId }),
+    enabled: !!appId,
   });
 
-  const runResearch = async () => {
-    setIsResearching(true);
-    const researchPrompt = `You are a credit research analyst for Indian corporate lending. Research the following company comprehensively:
+  const runResearch = useMutation({
+    mutationFn: async () => {
+      // Validate that the company name is meaningful (at least 2 alphabetic chars)
+      const companyName = application?.company_name?.trim() || "";
+      const alphaChars = companyName.replace(/[^a-zA-Z]/g, "");
+      if (alphaChars.length < 2) {
+        throw new Error("INVALID_COMPANY");
+      }
 
-Company: ${application.company_name}
-Sector: ${application.sector}
-Promoters: ${application.promoter_names || "Not specified"}
-CIN: ${application.cin_number || "Not available"}
-GSTIN: ${application.gstin || "Not available"}
+      // Require at least one uploaded document before running research
+      const docs = await base44.entities.FinancialDocument.filter({ application_id: appId });
+      if (!docs || docs.length === 0) {
+        throw new Error("NO_DOCUMENTS");
+      }
 
-Provide detailed findings in these categories:
-1. Recent news about the company and its promoters
-2. Sector analysis and headwinds/tailwinds (especially India-specific regulations like RBI guidelines)
-3. Any litigation, legal disputes, or NCLT cases
-4. Regulatory compliance and MCA filings status
-5. Promoter background and track record
-6. Credit rating history if available
-7. Market intelligence and competitive position
-
-For each finding, assess sentiment (Positive/Neutral/Negative/Critical) and impact on creditworthiness (Low/Medium/High/Critical).`;
-
-    const result = await base44.integrations.Core.InvokeLLM({
-      prompt: researchPrompt,
-      add_context_from_internet: true,
-      model: "gemini_3_flash",
-      response_json_schema: {
-        type: "object",
-        properties: {
-          findings: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                research_type: { type: "string", enum: ["News", "Regulatory", "Litigation", "Sector Analysis", "Promoter Background", "MCA Filing", "Credit Rating", "Market Intelligence"] },
-                title: { type: "string" },
-                summary: { type: "string" },
-                details: { type: "string" },
-                sentiment: { type: "string", enum: ["Positive", "Neutral", "Negative", "Critical"] },
-                impact_level: { type: "string", enum: ["Low", "Medium", "High", "Critical"] },
-                source_url: { type: "string" },
-              },
+      const result = await base44.integrations.Core.InvokeLLM({
+        prompt: `Research the company: ${application?.company_name}, Sector: ${application?.sector}. Find news, regulatory filings, and litigation.`,
+        response_json_schema: {
+          findings: [
+            {
+              research_type: "string",
+              title: "string",
+              summary: "string",
+              sentiment: "string",
+              impact_level: "string",
             },
-          },
+          ],
         },
-      },
-    });
+      });
 
-    if (result?.findings?.length) {
-      await base44.entities.ResearchFinding.bulkCreate(
-        result.findings.map((f) => ({ ...f, application_id: application.id }))
-      );
-      queryClient.invalidateQueries({ queryKey: ["research", application.id] });
-      toast.success(`Found ${result.findings.length} research insights`);
-    }
-    setIsResearching(false);
-  };
+      // Save each finding
+      if (result.findings && result.findings.length > 0) {
+        await base44.entities.ResearchFinding.bulkCreate(
+          result.findings.map((f) => ({
+            application_id: appId,
+            ...f,
+            source_url: "",
+          }))
+        );
+      }
+
+      return result;
+    },
+    onSuccess: (result) => {
+      queryClient.invalidateQueries({ queryKey: ["research-findings", appId] });
+      queryClient.invalidateQueries({ queryKey: ["research-findings", appId] });
+      // Update application status
+      base44.entities.CreditApplication.update(appId, { status: "Research In Progress" });
+    },
+    onError: (error) => {
+      if (error?.message === "INVALID_COMPANY") {
+        const name = application?.company_name?.trim() || "unknown";
+        toast({
+          variant: "destructive",
+          title: "Invalid Company Name",
+          description: `There is no company named "${name}". Please enter a valid company name.`,
+        });
+      } else if (error?.message === "NO_DOCUMENTS") {
+        toast({
+          variant: "destructive",
+          title: "No Documents Found",
+          description: "Please upload financial documents before running AI research.",
+        });
+      } else {
+        toast({ variant: "destructive", title: "Error", description: "Research failed. Try again." });
+      }
+    },
+  });
+
+  const filtered = findings.filter((f) => {
+    if (!searchTerm) return true;
+    return (
+      f.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      f.summary?.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  });
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-base font-semibold flex items-center gap-2">
-          <Globe className="w-5 h-5" /> Research Findings ({findings.length})
-        </CardTitle>
-        <Button onClick={runResearch} disabled={isResearching} size="sm">
-          {isResearching ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Globe className="w-4 h-4 mr-2" />}
-          {isResearching ? "Researching..." : "Run AI Research"}
+    <div className="space-y-6">
+      {/* Header & Actions */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+            <Globe className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <h3 className="text-base font-semibold">AI Research</h3>
+            <p className="text-xs text-muted-foreground">
+              {findings.length} finding{findings.length !== 1 ? "s" : ""} collected
+            </p>
+          </div>
+        </div>
+        <Button
+          onClick={() => runResearch.mutate()}
+          disabled={runResearch.isPending}
+          className="gap-2"
+        >
+          {runResearch.isPending ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Sparkles className="w-4 h-4" />
+          )}
+          {runResearch.isPending ? "Researching..." : "Run AI Research"}
         </Button>
-      </CardHeader>
-      <CardContent>
+      </div>
+
+      {/* Search */}
+      {findings.length > 0 && (
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <input
+            className="w-full pl-9 pr-4 py-2 rounded-lg border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            placeholder="Search findings..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+      )}
+
+      {/* Summary Stats */}
+      {findings.length > 0 && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { label: "Total", value: findings.length, color: "text-primary" },
+            { label: "Critical", value: findings.filter((f) => f.sentiment === "Critical").length, color: "text-red-600" },
+            { label: "Negative", value: findings.filter((f) => f.sentiment === "Negative").length, color: "text-amber-600" },
+            { label: "Positive", value: findings.filter((f) => f.sentiment === "Positive").length, color: "text-emerald-600" },
+          ].map((s) => (
+            <Card key={s.label} className="p-3">
+              <p className="text-xs text-muted-foreground">{s.label}</p>
+              <p className={cn("text-xl font-bold", s.color)}>{s.value}</p>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {/* Findings List */}
+      {isLoading ? (
+        <div className="flex items-center justify-center py-16">
+          <Loader2 className="w-8 h-8 text-primary animate-spin" />
+        </div>
+      ) : filtered.length === 0 ? (
+        <Card className="border-2 border-dashed">
+          <CardContent className="py-12 flex flex-col items-center text-center">
+            <Globe className="w-12 h-12 text-muted-foreground/30 mb-4" />
+            <p className="text-sm text-muted-foreground">
+              {findings.length === 0
+                ? 'No research findings yet. Click "Run AI Research" to start.'
+                : "No findings match your search."}
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
         <div className="space-y-3">
-          {findings.map((f) => {
+          {filtered.map((f) => {
             const TypeIcon = typeIcons[f.research_type] || Globe;
             return (
-              <div key={f.id} className="p-4 rounded-lg border hover:shadow-sm transition-shadow">
-                <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-lg bg-primary/5 mt-0.5">
-                    <TypeIcon className="w-4 h-4 text-primary" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2 flex-wrap">
-                      <h4 className="text-sm font-semibold">{f.title}</h4>
-                      <div className="flex gap-1.5 flex-shrink-0">
-                        <Badge className={cn("text-xs", sentimentConfig[f.sentiment])}>{f.sentiment}</Badge>
-                        <Badge className={cn("text-xs", impactConfig[f.impact_level])}>{f.impact_level}</Badge>
-                      </div>
+              <Card key={f.id} className="hover:shadow-sm transition-shadow">
+                <CardContent className="p-4">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 rounded-lg bg-primary/5 mt-0.5 flex-shrink-0">
+                      <TypeIcon className="w-4 h-4 text-primary" />
                     </div>
-                    <Badge variant="outline" className="text-xs mt-1">{f.research_type}</Badge>
-                    <p className="text-sm text-muted-foreground mt-2">{f.summary}</p>
-                    {f.details && <p className="text-xs text-muted-foreground mt-1">{f.details}</p>}
-                    {f.source_url && (
-                      <a href={f.source_url} target="_blank" rel="noopener noreferrer" className="text-xs text-primary flex items-center gap-1 mt-2 hover:underline">
-                        <ExternalLink className="w-3 h-3" /> Source
-                      </a>
-                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-2 flex-wrap">
+                        <div>
+                          <h4 className="text-sm font-semibold">{f.title}</h4>
+                          <div className="flex gap-1.5 mt-1 flex-wrap">
+                            <Badge variant="outline" className="text-xs">{f.research_type}</Badge>
+                            <Badge className={cn("text-xs", sentimentConfig[f.sentiment])}>{f.sentiment}</Badge>
+                            <Badge className={cn("text-xs", impactConfig[f.impact_level])}>{f.impact_level}</Badge>
+                          </div>
+                        </div>
+                        {f.created_date && (
+                          <p className="text-xs text-muted-foreground">
+                            {format(new Date(f.created_date), "MMM d, yyyy")}
+                          </p>
+                        )}
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-2">{f.summary}</p>
+                      {f.source_url && (
+                        <a
+                          href={f.source_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs text-primary flex items-center gap-1 mt-2 hover:underline"
+                        >
+                          <ExternalLink className="w-3 h-3" /> Source
+                        </a>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </div>
+                </CardContent>
+              </Card>
             );
           })}
-          {findings.length === 0 && !isResearching && (
-            <p className="text-sm text-muted-foreground text-center py-8">
-              Click "Run AI Research" to automatically research this company across news, regulatory filings, and litigation databases.
-            </p>
-          )}
-          {isResearching && (
-            <div className="flex flex-col items-center justify-center py-12 space-y-3">
-              <Loader2 className="w-8 h-8 animate-spin text-primary" />
-              <p className="text-sm text-muted-foreground">Researching across web, news, regulatory filings...</p>
-            </div>
-          )}
         </div>
-      </CardContent>
-    </Card>
+      )}
+    </div>
   );
 }

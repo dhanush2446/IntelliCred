@@ -7,7 +7,7 @@
 @layer base {
   :root {
     --font-inter: 'Inter', sans-serif;
-    
+
     --background: 220 20% 97%;
     --foreground: 222 47% 11%;
     --card: 0 0% 100%;
@@ -24,8 +24,8 @@
     --accent-foreground: 222 47% 11%;
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 98%;
-    --border: 220 13% 88%;
-    --input: 220 13% 88%;
+    --border: 220 13% 91%;
+    --input: 220 13% 91%;
     --ring: 222 60% 22%;
     --radius: 0.625rem;
     --chart-1: 222 60% 22%;
@@ -33,33 +33,11 @@
     --chart-3: 160 60% 40%;
     --chart-4: 200 70% 50%;
     --chart-5: 340 65% 50%;
-  }
 
-  .dark {
-    --background: 222 47% 8%;
-    --foreground: 220 20% 95%;
-    --card: 222 40% 12%;
-    --card-foreground: 220 20% 95%;
-    --popover: 222 40% 12%;
-    --popover-foreground: 220 20% 95%;
-    --primary: 40 70% 50%;
-    --primary-foreground: 222 47% 11%;
-    --secondary: 222 30% 18%;
-    --secondary-foreground: 220 20% 95%;
-    --muted: 222 30% 16%;
-    --muted-foreground: 220 9% 55%;
-    --accent: 40 70% 50%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 72% 51%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 222 25% 22%;
-    --input: 222 25% 22%;
-    --ring: 40 70% 50%;
-    --chart-1: 40 70% 50%;
-    --chart-2: 222 60% 45%;
-    --chart-3: 160 60% 45%;
-    --chart-4: 200 70% 55%;
-    --chart-5: 340 65% 55%;
+    --sidebar-bg: 222 47% 11%;
+    --sidebar-fg: 220 20% 85%;
+    --sidebar-active: 40 70% 50%;
+    --sidebar-hover: 222 40% 18%;
   }
 }
 
@@ -67,22 +45,289 @@
   * {
     @apply border-border;
   }
+
   body {
-    @apply bg-background text-foreground font-inter;
+    @apply bg-background text-foreground;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 }
 
-/* Custom scrollbar */
+/* Premium scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 5px;
+  height: 5px;
 }
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
   background: hsl(var(--border));
-  border-radius: 3px;
+  border-radius: 99px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: hsl(var(--muted-foreground));
+}
+
+/* Smooth transitions everywhere */
+*,
+*::before,
+*::after {
+  transition-property: background-color, border-color, color, fill, stroke, opacity, box-shadow, transform;
+  transition-duration: 150ms;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Animated gradient background accents */
+@keyframes gradient-shift {
+
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+@keyframes subtle-float {
+
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.4s ease-out forwards;
+}
+
+.animate-float {
+  animation: subtle-float 3s ease-in-out infinite;
+}
+
+/* Glass effect */
+.glass {
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+/* Gradient text */
+.gradient-text {
+  background: linear-gradient(135deg, hsl(222, 60%, 22%) 0%, hsl(40, 70%, 50%) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Premium card hover */
+.card-hover {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px -12px rgba(0, 0, 0, 0.12);
+}
+
+/* Status dot pulse */
+@keyframes pulse-dot {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.pulse-dot {
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+/* Landing page utilities */
+.bg-gradient-radial {
+  background: radial-gradient(circle, var(--tw-gradient-stops));
+}
+
+@keyframes animate-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-in {
+  animation: animate-in 0.6s ease-out forwards;
+}
+
+.fade-in {
+  animation-name: animate-in;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CAM Report — Premium Document Styling
+   ═══════════════════════════════════════════════════════════ */
+
+.cam-report {
+  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.85;
+  color: #1e293b;
+  letter-spacing: -0.01em;
+}
+
+/* ── Headings ── */
+.cam-report h1 {
+  @apply text-2xl font-extrabold tracking-tight text-slate-900 pb-3 mb-6;
+  border-bottom: 3px solid;
+  border-image: linear-gradient(to right, #1e3a5f, #d4a852, transparent) 1;
+}
+
+.cam-report h2 {
+  @apply text-base font-bold text-slate-800 mt-10 mb-4 flex items-center gap-2;
+  padding: 10px 14px;
+  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  border-left: 4px solid #1e3a5f;
+  border-radius: 0 10px 10px 0;
+}
+
+.cam-report h3 {
+  @apply text-sm font-semibold text-slate-700 mt-6 mb-2;
+}
+
+/* ── Paragraphs & Text ── */
+.cam-report p {
+  @apply mb-3 leading-relaxed text-slate-600;
+}
+
+.cam-report strong {
+  @apply text-slate-800 font-semibold;
+}
+
+.cam-report em {
+  @apply text-slate-500 not-italic text-xs;
+}
+
+/* ── Lists ── */
+.cam-report ul {
+  @apply my-3 ml-0 space-y-2 list-none;
+}
+
+.cam-report ul li {
+  @apply relative pl-5 text-sm text-slate-600 leading-relaxed;
+}
+
+.cam-report ul li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: linear-gradient(135deg, #1e3a5f, #d4a852);
+}
+
+/* ── Horizontal Rules ── */
+.cam-report hr {
+  @apply my-8 border-0;
+  height: 2px;
+  background: linear-gradient(to right, #1e3a5f, #d4a852, transparent);
+}
+
+/* ── Tables ── */
+.cam-report table {
+  @apply w-full my-5 text-sm;
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
+  border: 1px solid #e2e8f0;
+}
+
+.cam-report thead {
+  background: linear-gradient(135deg, #1e3a5f 0%, #2d4a6f 100%);
+}
+
+.cam-report th {
+  @apply py-3 px-4 text-left text-[11px] font-bold uppercase tracking-widest whitespace-nowrap;
+  color: #f0e6d3;
+  letter-spacing: 0.08em;
+}
+
+.cam-report tbody tr {
+  @apply transition-colors duration-200;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.cam-report tbody tr:nth-child(even) {
+  background-color: #fafbfc;
+}
+
+.cam-report tbody tr:hover {
+  background-color: #f0f4ff;
+}
+
+.cam-report tbody tr:last-child {
+  border-bottom: none;
+}
+
+.cam-report td {
+  @apply py-3 px-4 text-sm text-slate-700;
+}
+
+.cam-report td:first-child {
+  @apply font-medium text-slate-800;
+}
+
+/* ── Prose fallback for non-cam prose blocks ── */
+.prose table {
+  @apply w-full border-collapse mt-4 text-sm bg-white overflow-hidden rounded-xl shadow-sm ring-1 ring-slate-200/60;
+}
+
+.prose thead {
+  @apply bg-slate-50/80 border-b border-slate-200;
+}
+
+.prose th {
+  @apply py-3 px-4 text-left text-xs font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap;
+}
+
+.prose tbody tr {
+  @apply border-b border-slate-100 transition-colors hover:bg-slate-50/50 last:border-0;
+}
+
+.prose td {
+  @apply py-3.5 px-4 text-sm text-slate-700;
 }

@@ -1,53 +1,60 @@
 import React, { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Loader2 } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { base44 } from "@/api/base44Client";
+import { useToast } from "@/components/ui/use-toast";
 
 const SECTORS = ["Manufacturing", "IT/ITES", "NBFC", "Infrastructure", "Real Estate", "Pharma", "Textiles", "Agriculture", "Retail", "Energy", "Telecom", "Other"];
 const LOAN_TYPES = ["Term Loan", "Working Capital", "CC/OD", "Letter of Credit", "Bank Guarantee", "Project Finance"];
 
-export default function NewApplicationDialog({ open, onOpenChange, onSubmit, isSubmitting }) {
+export default function NewApplicationDialog({ open, onOpenChange }) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [form, setForm] = useState({
-    company_name: "",
-    cin_number: "",
-    pan_number: "",
-    gstin: "",
-    sector: "",
-    loan_type: "",
-    requested_loan_amount: "",
-    loan_purpose: "",
-    promoter_names: "",
-    annual_turnover: "",
-    net_worth: "",
-    existing_debt: "",
-    cibil_score: "",
+    company_name: "", cin_number: "", pan_number: "", gstin: "", sector: "", loan_type: "",
+    requested_loan_amount: "", loan_purpose: "", promoter_names: "", annual_turnover: "",
+    net_worth: "", existing_debt: "", cibil_score: "",
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (data) => base44.entities.CreditApplication.create(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["applications"] });
+      onOpenChange(false);
+      // Clear form
+      setForm({
+        company_name: "", cin_number: "", pan_number: "", gstin: "", sector: "", loan_type: "",
+        requested_loan_amount: "", loan_purpose: "", promoter_names: "", annual_turnover: "",
+        net_worth: "", existing_debt: "", cibil_score: ""
+      });
+    },
+    onError: () => {
+      toast({ variant: "destructive", title: "Error", description: "Failed to create application." });
+    }
   });
 
   const update = (field, value) => setForm((prev) => ({ ...prev, [field]: value }));
 
   const handleSubmit = () => {
-    const data = { ...form };
+    if (!form.company_name.trim() || !form.sector) {
+      toast({ variant: "destructive", title: "Validation Error", description: "Company name and sector are required." });
+      return;
+    }
+
+    const data = { ...form, status: "Draft" };
+    
+    // Convert numeric fields
     ["requested_loan_amount", "annual_turnover", "net_worth", "existing_debt", "cibil_score"].forEach((f) => {
       if (data[f]) data[f] = parseFloat(data[f]);
       else delete data[f];
     });
-    onSubmit(data);
+    
+    createMutation.mutate(data);
   };
 
   return (
@@ -92,27 +99,34 @@ export default function NewApplicationDialog({ open, onOpenChange, onSubmit, isS
             </Select>
           </div>
           <div>
-            <Label>Requested Amount (₹ Lakhs)</Label>
+            <Label>Requested Amount (₹)</Label>
             <Input type="number" value={form.requested_loan_amount} onChange={(e) => update("requested_loan_amount", e.target.value)} placeholder="500" />
           </div>
           <div className="md:col-span-2">
             <Label>Purpose of Loan</Label>
-            <Textarea value={form.loan_purpose} onChange={(e) => update("loan_purpose", e.target.value)} placeholder="Working capital for expansion..." rows={2} />
+            {/* 3. Fallback to native HTML textarea to prevent UI component crashes */}
+            <textarea 
+              className="flex min-h-[80px] w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              value={form.loan_purpose} 
+              onChange={(e) => update("loan_purpose", e.target.value)} 
+              placeholder="Working capital for expansion..." 
+              rows={2} 
+            />
           </div>
           <div className="md:col-span-2">
             <Label>Key Promoters/Directors</Label>
             <Input value={form.promoter_names} onChange={(e) => update("promoter_names", e.target.value)} placeholder="Mukesh Ambani, Nita Ambani" />
           </div>
           <div>
-            <Label>Annual Turnover (₹ Lakhs)</Label>
+            <Label>Annual Turnover (₹)</Label>
             <Input type="number" value={form.annual_turnover} onChange={(e) => update("annual_turnover", e.target.value)} />
           </div>
           <div>
-            <Label>Net Worth (₹ Lakhs)</Label>
+            <Label>Net Worth (₹)</Label>
             <Input type="number" value={form.net_worth} onChange={(e) => update("net_worth", e.target.value)} />
           </div>
           <div>
-            <Label>Existing Debt (₹ Lakhs)</Label>
+            <Label>Existing Debt (₹)</Label>
             <Input type="number" value={form.existing_debt} onChange={(e) => update("existing_debt", e.target.value)} />
           </div>
           <div>
@@ -122,8 +136,8 @@ export default function NewApplicationDialog({ open, onOpenChange, onSubmit, isS
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={handleSubmit} disabled={!form.company_name || !form.sector || isSubmitting}>
-            {isSubmitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+          <Button onClick={handleSubmit} disabled={!form.company_name || !form.sector || createMutation.isPending}>
+            {createMutation.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
             Create Application
           </Button>
         </DialogFooter>

@@ -2,6 +2,12 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+/**
+ * @type {React.ForwardRefRenderFunction<
+ *   HTMLInputElement,
+ *   React.InputHTMLAttributes<HTMLInputElement>
+ * >}
+ */
 const Input = React.forwardRef(({ className, type, ...props }, ref) => {
   return (
     (<input

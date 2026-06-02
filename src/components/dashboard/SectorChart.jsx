@@ -1,8 +1,20 @@
 import React from "react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 
-export default function SectorChart({ applications }) {
+const CustomTooltip = ({ active, payload, label }) => {
+  if (active && payload && payload.length) {
+    return (
+      <div className="bg-white shadow-xl rounded-xl px-4 py-2.5 border text-sm">
+        <p className="font-semibold">{label}</p>
+        <p className="text-muted-foreground">{payload[0].value} application{payload[0].value !== 1 ? 's' : ''}</p>
+      </div>
+    );
+  }
+  return null;
+};
+
+export default function SectorChart({ applications = [] }) {
   const sectorData = {};
   applications.forEach((app) => {
     if (app.sector) {
@@ -17,29 +29,30 @@ export default function SectorChart({ applications }) {
 
   if (data.length === 0) {
     return (
-      <Card>
+      <Card className="border-0 shadow-sm">
         <CardHeader>
           <CardTitle className="text-base font-semibold">Applications by Sector</CardTitle>
         </CardHeader>
         <CardContent className="flex items-center justify-center h-48 text-muted-foreground text-sm">
-          No data yet
+          No data available
         </CardContent>
       </Card>
     );
   }
 
   return (
-    <Card>
+    <Card className="border-0 shadow-sm">
       <CardHeader>
         <CardTitle className="text-base font-semibold">Applications by Sector</CardTitle>
       </CardHeader>
       <CardContent>
-        <ResponsiveContainer width="100%" height={220}>
-          <BarChart data={data} layout="vertical" margin={{ left: 20 }}>
+        <ResponsiveContainer width="100%" height={240}>
+          <BarChart data={data} layout="vertical" margin={{ left: 10, right: 20 }}>
+            <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="hsl(220, 13%, 91%)" />
             <XAxis type="number" hide />
-            <YAxis type="category" dataKey="name" width={100} tick={{ fontSize: 12 }} />
-            <Tooltip />
-            <Bar dataKey="count" fill="hsl(222, 60%, 22%)" radius={[0, 4, 4, 0]} barSize={20} />
+            <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 12, fill: 'hsl(220, 9%, 46%)' }} axisLine={false} tickLine={false} />
+            <Tooltip content={<CustomTooltip />} />
+            <Bar dataKey="count" fill="hsl(222, 60%, 22%)" radius={[0, 6, 6, 0]} barSize={22} />
           </BarChart>
         </ResponsiveContainer>
       </CardContent>
